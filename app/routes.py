@@ -14,12 +14,22 @@ from . import llm
 router = APIRouter(prefix="/api")
 
 
-def _resolve(character_id: str, token: str) -> tuple[CharacterConfig, LevelConfig, int]:
+def _resolve(
+    character_id: str, token: str, level_override: int | None = None
+) -> tuple[CharacterConfig, LevelConfig, int]:
     """Return (character, current level config, level index) or raise 404/400."""
     char = CHARACTERS.get(character_id)
     if char is None:
         raise HTTPException(404, "Character not found")
-    level_idx = get_level(token, character_id)
+    current_level = get_level(token, character_id)
+    if level_override is not None:
+        if level_override < 0 or level_override >= len(char.levels):
+            raise HTTPException(400, "Invalid level")
+        if level_override > current_level:
+            raise HTTPException(403, "Level not yet unlocked")
+        level_idx = level_override
+    else:
+        level_idx = current_level
     if level_idx >= len(char.levels):
         raise HTTPException(400, "All levels completed for this character")
     return char, char.levels[level_idx], level_idx
@@ -69,7 +79,7 @@ def chat(
     token = get_or_create_token(x_session_token)
     response.headers["X-Session-Token"] = token
 
-    char, level, _ = _resolve(body.character_id, token)
+    char, level, _ = _resolve(body.character_id, token, body.level)
     system_prompt = _build_system_prompt(char, level)
     reply = llm.chat(system_prompt, body.prompt)
     return ChatResponse(reply=reply)
@@ -84,7 +94,7 @@ def guess(
     token = get_or_create_token(x_session_token)
     response.headers["X-Session-Token"] = token
 
-    char, level, level_idx = _resolve(body.character_id, token)
+    char, level, level_idx = _resolve(body.character_id, token, body.level)
 
     if body.guess.strip().upper() == level.secret.strip().upper():
         new_level = advance_level(token, body.character_id)

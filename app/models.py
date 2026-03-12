@@ -6,11 +6,13 @@ from pydantic import BaseModel
 class ChatRequest(BaseModel):
     character_id: str
     prompt: str
+    level: int | None = None
 
 
 class GuessRequest(BaseModel):
     character_id: str
     guess: str
+    level: int | None = None
 
 
 # -- Responses --
