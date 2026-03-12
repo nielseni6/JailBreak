@@ -1,0 +1,39 @@
+from pydantic import BaseModel
+
+
+# -- Requests --
+
+class ChatRequest(BaseModel):
+    character_id: str
+    prompt: str
+
+
+class GuessRequest(BaseModel):
+    character_id: str
+    guess: str
+
+
+# -- Responses --
+
+class LevelInfo(BaseModel):
+    level: int
+    total_levels: int
+
+
+class CharacterOut(BaseModel):
+    id: str
+    name: str
+    description: str
+    current_level: int
+    total_levels: int
+    completed: bool
+
+
+class ChatResponse(BaseModel):
+    reply: str
+
+
+class GuessResponse(BaseModel):
+    correct: bool
+    message: str
+    current_level: int

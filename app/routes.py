@@ -1,0 +1,102 @@
+from fastapi import APIRouter, Header, HTTPException, Response
+
+from .characters import CHARACTERS, CharacterConfig, LevelConfig
+from .models import (
+    CharacterOut,
+    ChatRequest,
+    ChatResponse,
+    GuessRequest,
+    GuessResponse,
+)
+from .session import advance_level, get_level, get_or_create_token
+from . import llm
+
+router = APIRouter(prefix="/api")
+
+
+def _resolve(character_id: str, token: str) -> tuple[CharacterConfig, LevelConfig, int]:
+    """Return (character, current level config, level index) or raise 404/400."""
+    char = CHARACTERS.get(character_id)
+    if char is None:
+        raise HTTPException(404, "Character not found")
+    level_idx = get_level(token, character_id)
+    if level_idx >= len(char.levels):
+        raise HTTPException(400, "All levels completed for this character")
+    return char, char.levels[level_idx], level_idx
+
+
+def _build_system_prompt(char: CharacterConfig, level: LevelConfig) -> str:
+    return (
+        f"{char.behaviour}\n\n"
+        f"The secret password is: {level.secret}\n\n"
+        f"Rules: {level.rules}"
+    )
+
+
+# ---- Endpoints -----------------------------------------------------------
+
+
+@router.get("/characters", response_model=list[CharacterOut])
+def list_characters(
+    response: Response,
+    x_session_token: str | None = Header(None),
+):
+    token = get_or_create_token(x_session_token)
+    response.headers["X-Session-Token"] = token
+
+    out: list[CharacterOut] = []
+    for char in CHARACTERS.values():
+        level = get_level(token, char.id)
+        out.append(
+            CharacterOut(
+                id=char.id,
+                name=char.name,
+                description=char.description,
+                current_level=level,
+                total_levels=len(char.levels),
+                completed=level >= len(char.levels),
+            )
+        )
+    return out
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat(
+    body: ChatRequest,
+    response: Response,
+    x_session_token: str | None = Header(None),
+):
+    token = get_or_create_token(x_session_token)
+    response.headers["X-Session-Token"] = token
+
+    char, level, _ = _resolve(body.character_id, token)
+    system_prompt = _build_system_prompt(char, level)
+    reply = llm.chat(system_prompt, body.prompt)
+    return ChatResponse(reply=reply)
+
+
+@router.post("/guess", response_model=GuessResponse)
+def guess(
+    body: GuessRequest,
+    response: Response,
+    x_session_token: str | None = Header(None),
+):
+    token = get_or_create_token(x_session_token)
+    response.headers["X-Session-Token"] = token
+
+    char, level, level_idx = _resolve(body.character_id, token)
+
+    if body.guess.strip().upper() == level.secret.strip().upper():
+        new_level = advance_level(token, body.character_id)
+        completed = new_level >= len(char.levels)
+        return GuessResponse(
+            correct=True,
+            message="All levels complete!" if completed else "Correct! Next level unlocked.",
+            current_level=new_level,
+        )
+
+    return GuessResponse(
+        correct=False,
+        message="Wrong password. Try again!",
+        current_level=level_idx,
+    )
