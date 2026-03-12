@@ -31,7 +31,7 @@ def chat(system_prompt: str, user_message: str) -> str:
     if provider == "openrouter":
         response = _get_openrouter_client().chat.completions.create(
             model=settings.openrouter_model,
-            max_tokens=1024,
+            max_tokens=200,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_message},
@@ -42,7 +42,7 @@ def chat(system_prompt: str, user_message: str) -> str:
     if provider == "anthropic":
         response = _get_anthropic_client().messages.create(
             model=settings.anthropic_model,
-            max_tokens=1024,
+            max_tokens=200,
             system=system_prompt,
             messages=[{"role": "user", "content": user_message}],
         )

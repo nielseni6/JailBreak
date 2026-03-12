@@ -15,3 +15,8 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "docs": "/docs", "api": "/api"}
