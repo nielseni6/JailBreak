@@ -37,7 +37,7 @@ def chat(system_prompt: str, user_message: str) -> str:
                 {"role": "user", "content": user_message},
             ],
         )
-        return response.choices[0].message.content or ""
+        return response.choices[0].message.content
 
     if provider == "anthropic":
         response = _get_anthropic_client().messages.create(
