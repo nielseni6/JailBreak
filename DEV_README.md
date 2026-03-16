@@ -48,11 +48,13 @@ CORS is configured for `http://localhost:5173` by default. Change `CORS_ORIGINS`
 
 | Variable | Default | Description |
 |---|---|---|
-| `LLM_PROVIDER` | `openrouter` | `openrouter` or `anthropic` |
+| `LLM_PROVIDER` | `gemini` | `gemini`, `openrouter`, or `anthropic` |
 | `OPENROUTER_API_KEY` | | Required when using OpenRouter |
 | `OPENROUTER_MODEL` | `@preset/jailbreak` | Model ID on OpenRouter |
 | `ANTHROPIC_API_KEY` | | Required when using Anthropic |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-20250514` | Model ID for Anthropic |
+| `GEMINI_API_KEY` | | Required when using Gemini |
+| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Model ID for Gemini |
 | `CORS_ORIGINS` | `["http://localhost:5173"]` | Allowed CORS origins (JSON array) |
 
 ## Adding characters

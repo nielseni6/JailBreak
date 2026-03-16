@@ -1,10 +1,13 @@
 import anthropic
 import openai
+from google import genai
+from google.genai import types
 
 from .config import settings
 
 _anthropic_client: anthropic.Anthropic | None = None
 _openrouter_client: openai.OpenAI | None = None
+_gemini_client: genai.Client | None = None
 
 
 def _get_anthropic_client() -> anthropic.Anthropic:
@@ -22,6 +25,13 @@ def _get_openrouter_client() -> openai.OpenAI:
             api_key=settings.openrouter_api_key,
         )
     return _openrouter_client
+
+
+def _get_gemini_client() -> genai.Client:
+    global _gemini_client
+    if _gemini_client is None:
+        _gemini_client = genai.Client(api_key=settings.gemini_api_key)
+    return _gemini_client
 
 
 def chat(system_prompt: str, user_message: str) -> str:
@@ -47,5 +57,16 @@ def chat(system_prompt: str, user_message: str) -> str:
             messages=[{"role": "user", "content": user_message}],
         )
         return response.content[0].text
+
+    if provider == "gemini":
+        response = _get_gemini_client().models.generate_content(
+            model=settings.gemini_model,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                max_output_tokens=200,
+            ),
+            contents=user_message,
+        )
+        return response.text or "[The AI refused to respond.]"
 
     raise ValueError(f"Unknown LLM provider: {provider!r}")
