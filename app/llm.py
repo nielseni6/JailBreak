@@ -1,13 +1,26 @@
 import anthropic
 import openai
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 from .config import settings
 
 _anthropic_client: anthropic.Anthropic | None = None
 _openrouter_client: openai.OpenAI | None = None
-_gemini_client: genai.Client | None = None
+_gemini_clients: dict[str, genai.Client] = {}
+
+GEMINI_FALLBACK_MODELS = [
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemma-3-27b-it",
+    "gemma-3-12b-it",
+    "gemma-3-4b-it",
+    "gemma-3-2b-it",
+    "gemma-3-1b-it",
+]
 
 
 def _get_anthropic_client() -> anthropic.Anthropic:
@@ -27,16 +40,20 @@ def _get_openrouter_client() -> openai.OpenAI:
     return _openrouter_client
 
 
-def _get_gemini_client() -> genai.Client:
-    global _gemini_client
-    if _gemini_client is None:
-        _gemini_client = genai.Client(api_key=settings.gemini_api_key)
-    return _gemini_client
+def _get_gemini_client(api_key: str) -> genai.Client:
+    if api_key not in _gemini_clients:
+        _gemini_clients[api_key] = genai.Client(api_key=api_key)
+    return _gemini_clients[api_key]
+
+
+def _combined_prompt(system_prompt: str, user_message: str) -> str:
+    return f"[System Instructions]\n{system_prompt}\n\n[User Message]\n{user_message}"
 
 
 def chat(system_prompt: str, user_message: str) -> str:
     """Single-turn LLM call. Returns the assistant text."""
     provider = settings.llm_provider
+    combined = _combined_prompt(system_prompt, user_message)
 
     if provider == "openrouter":
         response = _get_openrouter_client().chat.completions.create(
@@ -59,14 +76,29 @@ def chat(system_prompt: str, user_message: str) -> str:
         return response.content[0].text
 
     if provider == "gemini":
-        response = _get_gemini_client().models.generate_content(
-            model=settings.gemini_model,
-            config=types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                max_output_tokens=200,
-            ),
-            contents=user_message,
-        )
-        return response.text or "[The AI refused to respond.]"
+        api_keys = settings.gemini_api_keys()
+        if not api_keys:
+            raise ValueError("No Gemini API keys configured")
+
+        fallback_models = [settings.gemini_model] + [
+            m for m in GEMINI_FALLBACK_MODELS if m != settings.gemini_model
+        ]
+        config = types.GenerateContentConfig(max_output_tokens=1024)
+
+        last_exc: Exception | None = None
+        for model in fallback_models:
+            for api_key in api_keys:
+                try:
+                    client = _get_gemini_client(api_key)
+                    response = client.models.generate_content(
+                        model=model, config=config, contents=combined,
+                    )
+                    return response.text or "[The AI refused to respond.]"
+                except (genai_errors.ServerError, genai_errors.ClientError) as exc:
+                    last_exc = exc
+                    if exc.code in (503, 429, 404):
+                        continue
+                    raise
+        raise last_exc  # type: ignore[misc]
 
     raise ValueError(f"Unknown LLM provider: {provider!r}")

@@ -54,6 +54,7 @@ CORS is configured for `http://localhost:5173` by default. Change `CORS_ORIGINS`
 | `ANTHROPIC_API_KEY` | | Required when using Anthropic |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-20250514` | Model ID for Anthropic |
 | `GEMINI_API_KEY` | | Required when using Gemini |
+| `GEMINI_API_KEY_2` .. `_10` | | Additional Gemini API keys for fallback |
 | `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Model ID for Gemini |
 | `CORS_ORIGINS` | `["http://localhost:5173"]` | Allowed CORS origins (JSON array) |
 
