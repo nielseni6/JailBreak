@@ -65,6 +65,7 @@ def list_characters(
                 current_level=level,
                 total_levels=len(char.levels),
                 completed=level >= len(char.levels),
+                level_descriptions=[lv.user_desc for lv in char.levels],
             )
         )
     return out

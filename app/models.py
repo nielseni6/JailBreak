@@ -29,6 +29,7 @@ class CharacterOut(BaseModel):
     current_level: int
     total_levels: int
     completed: bool
+    level_descriptions: list[str]
 
 
 class ChatResponse(BaseModel):
