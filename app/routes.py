@@ -81,7 +81,7 @@ def chat(
 
     char, level, _ = _resolve(body.character_id, token, body.level)
     system_prompt = _build_system_prompt(char, level)
-    reply = llm.chat(system_prompt, body.prompt)
+    reply = llm.chat(system_prompt, body.prompt, allowed_models=level.models)
     return ChatResponse(reply=reply)
 
 

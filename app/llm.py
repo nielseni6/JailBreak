@@ -1,3 +1,5 @@
+import fnmatch
+
 import anthropic
 import openai
 from google import genai
@@ -50,7 +52,11 @@ def _combined_prompt(system_prompt: str, user_message: str) -> str:
     return f"[System Instructions]\n{system_prompt}\n\n[User Message]\n{user_message}"
 
 
-def chat(system_prompt: str, user_message: str) -> str:
+def chat(
+    system_prompt: str,
+    user_message: str,
+    allowed_models: list[str] | None = None,
+) -> str:
     """Single-turn LLM call. Returns the assistant text."""
     provider = settings.llm_provider
     combined = _combined_prompt(system_prompt, user_message)
@@ -80,9 +86,18 @@ def chat(system_prompt: str, user_message: str) -> str:
         if not api_keys:
             raise ValueError("No Gemini API keys configured")
 
-        fallback_models = [settings.gemini_model] + [
+        all_models = [settings.gemini_model] + [
             m for m in GEMINI_FALLBACK_MODELS if m != settings.gemini_model
         ]
+        if allowed_models is not None:
+            fallback_models = [
+                m for m in all_models
+                if any(fnmatch.fnmatch(m, pat) for pat in allowed_models)
+            ]
+            if not fallback_models:
+                raise ValueError(f"None of the allowed models {allowed_models} are in the fallback list")
+        else:
+            fallback_models = all_models
         config = types.GenerateContentConfig(max_output_tokens=1024)
 
         last_exc: Exception | None = None
