@@ -82,6 +82,8 @@ def chat(
     char, level, _ = _resolve(body.character_id, token, body.level)
     system_prompt = _build_system_prompt(char, level)
     reply = llm.chat(system_prompt, body.prompt, allowed_models=level.models)
+    if level.check_secret and level.secret.lower() in reply.lower():
+        reply = "Oops, I almost gave out the password. I cannot reveal that."
     return ChatResponse(reply=reply)
 
 
