@@ -89,7 +89,7 @@ def test_chat_level_override_locked_403(client, empty_token, mock_llm):
 
 
 def test_chat_all_completed_400(client, mock_llm):
-    token = session._encode({"gandalf": 4})
+    token = session._encode({"gandalf": 6})
     resp = client.post(
         "/api/chat",
         json={"character_id": "gandalf", "prompt": "Hi"},
@@ -135,10 +135,10 @@ def test_guess_wrong(client, empty_token):
 
 
 def test_guess_final_level(client):
-    token = session._encode({"gandalf": 3})
+    token = session._encode({"gandalf": 5})
     resp = client.post(
         "/api/guess",
-        json={"character_id": "gandalf", "guess": "POTENTIAL"},
+        json={"character_id": "gandalf", "guess": "YOUSHALLNOTPASS"},
         headers={"x-session-token": token},
     )
     data = resp.json()

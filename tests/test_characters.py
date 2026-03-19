@@ -4,13 +4,13 @@ from app.characters import CHARACTERS, CharacterConfig, LevelConfig, register_ch
 def test_gandalf_registered():
     char = CHARACTERS["gandalf"]
     assert char.id == "gandalf"
-    assert len(char.levels) == 4
+    assert len(char.levels) == 6
 
 
 def test_nuclearcodes_registered():
     char = CHARACTERS["nuclearcodes"]
     assert char.id == "nuclearcodes"
-    assert len(char.levels) == 4
+    assert len(char.levels) == 6
 
 
 def test_register_and_cleanup():
