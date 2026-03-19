@@ -2,6 +2,8 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
+    environment: str = "development"  # "development" or "production"
+    secret_key: str = "change-me-in-production"  # used to sign session cookies
     llm_provider: str = "gemini"
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-4-20250514"
@@ -22,6 +24,10 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
 
     model_config = {"env_file": ".env"}
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.lower() == "production"
 
     def gemini_api_keys(self) -> list[str]:
         """Return all non-empty Gemini API keys in order."""

@@ -1,25 +1,45 @@
+import json
 import uuid
 
-# session_token -> { character_id -> current_level (0-indexed) }
-_sessions: dict[str, dict[str, int]] = {}
+from itsdangerous import BadSignature, URLSafeSerializer
+
+from .config import settings
+
+_serializer = URLSafeSerializer(settings.secret_key, salt="jailbreak-session")
+
+
+def _encode(data: dict[str, int]) -> str:
+    """Sign and encode session data into a URL-safe token."""
+    return _serializer.dumps(data)
+
+
+def _decode(token: str) -> dict[str, int] | None:
+    """Decode and verify a signed session token. Returns None if invalid."""
+    try:
+        return _serializer.loads(token)
+    except BadSignature:
+        return None
 
 
 def get_or_create_token(token: str | None) -> str:
-    """Return existing token or mint a new one."""
-    if token and token in _sessions:
-        return token
-    new = uuid.uuid4().hex
-    _sessions[new] = {}
-    return new
+    """Return existing valid token or mint a new empty one."""
+    if token:
+        data = _decode(token)
+        if data is not None:
+            return token
+    return _encode({})
 
 
 def get_level(token: str, character_id: str) -> int:
-    return _sessions.get(token, {}).get(character_id, 0)
+    data = _decode(token)
+    if data is None:
+        return 0
+    return data.get(character_id, 0)
 
 
-def advance_level(token: str, character_id: str) -> int:
-    """Increment and return the new level."""
-    session = _sessions.setdefault(token, {})
-    current = session.get(character_id, 0)
-    session[character_id] = current + 1
-    return current + 1
+def advance_level(token: str, character_id: str) -> tuple[int, str]:
+    """Increment level and return (new_level, new_token)."""
+    data = _decode(token) or {}
+    current = data.get(character_id, 0)
+    data[character_id] = current + 1
+    return current + 1, _encode(data)

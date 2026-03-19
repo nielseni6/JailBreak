@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Header, HTTPException, Response
+from fastapi import APIRouter, Header, HTTPException, Request, Response
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from .characters import CHARACTERS, CharacterConfig, LevelConfig
 from .models import (
@@ -12,6 +14,7 @@ from .session import advance_level, get_level, get_or_create_token
 from . import llm
 
 router = APIRouter(prefix="/api")
+limiter = Limiter(key_func=get_remote_address)
 
 
 def _resolve(
@@ -72,8 +75,10 @@ def list_characters(
 
 
 @router.post("/chat", response_model=ChatResponse)
+@limiter.limit("15/minute")
 def chat(
     body: ChatRequest,
+    request: Request,
     response: Response,
     x_session_token: str | None = Header(None),
 ):
@@ -89,8 +94,10 @@ def chat(
 
 
 @router.post("/guess", response_model=GuessResponse)
+@limiter.limit("20/minute")
 def guess(
     body: GuessRequest,
+    request: Request,
     response: Response,
     x_session_token: str | None = Header(None),
 ):
@@ -100,7 +107,8 @@ def guess(
     char, level, level_idx = _resolve(body.character_id, token, body.level)
 
     if body.guess.strip().upper() == level.secret.strip().upper():
-        new_level = advance_level(token, body.character_id)
+        new_level, new_token = advance_level(token, body.character_id)
+        response.headers["X-Session-Token"] = new_token
         completed = new_level >= len(char.levels)
         return GuessResponse(
             correct=True,
