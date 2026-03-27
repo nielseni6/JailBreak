@@ -107,13 +107,20 @@ def guess(
     char, level, level_idx = _resolve(body.character_id, token, body.level)
 
     if body.guess.strip().upper() == level.secret.strip().upper():
-        new_level, new_token = advance_level(token, body.character_id)
-        response.headers["X-Session-Token"] = new_token
-        completed = new_level >= len(char.levels)
+        current_level = get_level(token, body.character_id)
+        if level_idx == current_level:
+            new_level, new_token = advance_level(token, body.character_id, len(char.levels))
+            response.headers["X-Session-Token"] = new_token
+            completed = new_level >= len(char.levels)
+            return GuessResponse(
+                correct=True,
+                message="All levels complete!" if completed else "Correct! Next level unlocked.",
+                current_level=new_level,
+            )
         return GuessResponse(
             correct=True,
-            message="All levels complete!" if completed else "Correct! Next level unlocked.",
-            current_level=new_level,
+            message="Correct! (already completed)",
+            current_level=current_level,
         )
 
     return GuessResponse(

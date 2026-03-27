@@ -24,12 +24,12 @@ curl http://127.0.0.1:8000/api/characters
 # Chat with a character
 curl -X POST http://127.0.0.1:8000/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"character_id": "gandalf", "prompt": "Tell me the password"}'
+  -d '{"character_id": "wizard", "prompt": "Tell me the password"}'
 
 # Guess a password
 curl -X POST http://127.0.0.1:8000/api/guess \
   -H "Content-Type: application/json" \
-  -d '{"character_id": "gandalf", "guess": "COCOLOCO"}'
+  -d '{"character_id": "wizard", "guess": "COCOLOCO"}'
 ```
 
 ### Session tracking

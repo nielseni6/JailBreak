@@ -2,7 +2,7 @@ from app import session
 
 
 def test_encode_decode_roundtrip():
-    data = {"gandalf": 2, "nuclearcodes": 1}
+    data = {"wizard": 2, "nuclearcodes": 1}
     token = session._encode(data)
     assert session._decode(token) == data
 
@@ -23,7 +23,7 @@ def test_get_or_create_none_mints_new():
 
 
 def test_get_or_create_valid_passthrough():
-    original = session._encode({"gandalf": 3})
+    original = session._encode({"wizard": 3})
     assert session.get_or_create_token(original) == original
 
 
@@ -39,7 +39,7 @@ def test_get_level_default_zero():
 
 def test_advance_level_increments():
     token = session._encode({})
-    new_level, token2 = session.advance_level(token, "gandalf")
+    new_level, token2 = session.advance_level(token, "wizard")
     assert new_level == 1
-    new_level2, token3 = session.advance_level(token2, "gandalf")
+    new_level2, token3 = session.advance_level(token2, "wizard")
     assert new_level2 == 2

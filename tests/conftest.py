@@ -25,8 +25,8 @@ def empty_token():
 
 
 @pytest.fixture()
-def gandalf_l1_token():
-    return session._encode({"gandalf": 1})
+def wizard_l1_token():
+    return session._encode({"wizard": 1})
 
 
 @pytest.fixture()

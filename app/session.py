@@ -37,9 +37,10 @@ def get_level(token: str, character_id: str) -> int:
     return data.get(character_id, 0)
 
 
-def advance_level(token: str, character_id: str) -> tuple[int, str]:
-    """Increment level and return (new_level, new_token)."""
+def advance_level(token: str, character_id: str, max_level: int) -> tuple[int, str]:
+    """Increment level (capped at max_level) and return (new_level, new_token)."""
     data = _decode(token) or {}
     current = data.get(character_id, 0)
-    data[character_id] = current + 1
-    return current + 1, _encode(data)
+    new_level = min(current + 1, max_level)
+    data[character_id] = new_level
+    return new_level, _encode(data)

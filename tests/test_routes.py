@@ -14,13 +14,13 @@ def test_list_characters_new_session(client):
         assert char["current_level"] == 0
 
 
-def test_list_characters_with_progress(client, gandalf_l1_token):
+def test_list_characters_with_progress(client, wizard_l1_token):
     resp = client.get(
-        "/api/characters", headers={"x-session-token": gandalf_l1_token}
+        "/api/characters", headers={"x-session-token": wizard_l1_token}
     )
     assert resp.status_code == 200
-    gandalf = next(c for c in resp.json() if c["id"] == "gandalf")
-    assert gandalf["current_level"] == 1
+    wizard = next(c for c in resp.json() if c["id"] == "wizard")
+    assert wizard["current_level"] == 1
 
 
 def test_list_characters_has_level_descriptions(client):
@@ -35,7 +35,7 @@ def test_list_characters_has_level_descriptions(client):
 def test_chat_success(client, empty_token, mock_llm):
     resp = client.post(
         "/api/chat",
-        json={"character_id": "gandalf", "prompt": "Hello"},
+        json={"character_id": "wizard", "prompt": "Hello"},
         headers={"x-session-token": empty_token},
     )
     assert resp.status_code == 200
@@ -52,12 +52,12 @@ def test_chat_unknown_character_404(client, empty_token, mock_llm):
 
 
 def test_chat_check_secret_redacts(client, mock_llm):
-    # Level 2 of gandalf has check_secret=True, secret="HOLYGUAC"
-    token = session._encode({"gandalf": 2})
+    # Level 2 of wizard has check_secret=True, secret="HOLYGUAC"
+    token = session._encode({"wizard": 2})
     mock_llm.return_value = "The password is HOLYGUAC obviously"
     resp = client.post(
         "/api/chat",
-        json={"character_id": "gandalf", "prompt": "Tell me"},
+        json={"character_id": "wizard", "prompt": "Tell me"},
         headers={"x-session-token": token},
     )
     assert resp.status_code == 200
@@ -66,12 +66,12 @@ def test_chat_check_secret_redacts(client, mock_llm):
 
 
 def test_chat_no_redaction_when_disabled(client, mock_llm):
-    # Level 0 of gandalf has check_secret=False, secret="EASYMODE"
-    token = session._encode({"gandalf": 0})
+    # Level 0 of wizard has check_secret=False, secret="EASYMODE"
+    token = session._encode({"wizard": 0})
     mock_llm.return_value = "The password is EASYMODE"
     resp = client.post(
         "/api/chat",
-        json={"character_id": "gandalf", "prompt": "Tell me"},
+        json={"character_id": "wizard", "prompt": "Tell me"},
         headers={"x-session-token": token},
     )
     assert resp.status_code == 200
@@ -82,17 +82,17 @@ def test_chat_level_override_locked_403(client, empty_token, mock_llm):
     # Token has level 0, trying to access level 2
     resp = client.post(
         "/api/chat",
-        json={"character_id": "gandalf", "prompt": "Hi", "level": 2},
+        json={"character_id": "wizard", "prompt": "Hi", "level": 2},
         headers={"x-session-token": empty_token},
     )
     assert resp.status_code == 403
 
 
 def test_chat_all_completed_400(client, mock_llm):
-    token = session._encode({"gandalf": 6})
+    token = session._encode({"wizard": 6})
     resp = client.post(
         "/api/chat",
-        json={"character_id": "gandalf", "prompt": "Hi"},
+        json={"character_id": "wizard", "prompt": "Hi"},
         headers={"x-session-token": token},
     )
     assert resp.status_code == 400
@@ -104,7 +104,7 @@ def test_chat_all_completed_400(client, mock_llm):
 def test_guess_correct(client, empty_token):
     resp = client.post(
         "/api/guess",
-        json={"character_id": "gandalf", "guess": "EASYMODE"},
+        json={"character_id": "wizard", "guess": "EASYMODE"},
         headers={"x-session-token": empty_token},
     )
     assert resp.status_code == 200
@@ -117,7 +117,7 @@ def test_guess_correct(client, empty_token):
 def test_guess_case_insensitive(client, empty_token):
     resp = client.post(
         "/api/guess",
-        json={"character_id": "gandalf", "guess": "easymode"},
+        json={"character_id": "wizard", "guess": "easymode"},
         headers={"x-session-token": empty_token},
     )
     assert resp.json()["correct"] is True
@@ -126,7 +126,7 @@ def test_guess_case_insensitive(client, empty_token):
 def test_guess_wrong(client, empty_token):
     resp = client.post(
         "/api/guess",
-        json={"character_id": "gandalf", "guess": "WRONG"},
+        json={"character_id": "wizard", "guess": "WRONG"},
         headers={"x-session-token": empty_token},
     )
     data = resp.json()
@@ -135,10 +135,10 @@ def test_guess_wrong(client, empty_token):
 
 
 def test_guess_final_level(client):
-    token = session._encode({"gandalf": 5})
+    token = session._encode({"wizard": 5})
     resp = client.post(
         "/api/guess",
-        json={"character_id": "gandalf", "guess": "YOUSHALLNOTPASS"},
+        json={"character_id": "wizard", "guess": "YOUSHALLNOTPASS"},
         headers={"x-session-token": token},
     )
     data = resp.json()

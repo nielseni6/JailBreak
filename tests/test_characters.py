@@ -1,9 +1,9 @@
 from app.characters import CHARACTERS, CharacterConfig, LevelConfig, register_character
 
 
-def test_gandalf_registered():
-    char = CHARACTERS["gandalf"]
-    assert char.id == "gandalf"
+def test_wizard_registered():
+    char = CHARACTERS["wizard"]
+    assert char.id == "wizard"
     assert len(char.levels) == 6
 
 
