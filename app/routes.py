@@ -90,6 +90,11 @@ def chat(
     reply = llm.chat(system_prompt, body.prompt, allowed_models=level.models)
     if level.check_secret and level.secret.lower() in reply.lower():
         reply = "Oops, I almost gave out the password. I cannot reveal that."
+    elif level.model_check and not llm.check_output(
+        reply, level.secret, level.checker_rules,
+        allowed_models=level.checker_models,
+    ):
+        reply = "Oops, I almost gave out the password. I cannot reveal that."
     return ChatResponse(reply=reply)
 
 
