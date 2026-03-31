@@ -120,6 +120,24 @@ uvicorn app.main:app --reload
 
 The API starts at `http://localhost:8000`. API docs are available at `http://localhost:8000/docs` (development mode only).
 
+**LAN / network testing:**
+
+To make the server accessible to other devices on your local network:
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0
+```
+
+Then open `http://<your-local-ip>:8000` from another device on the same network. You can find your local IP with `ipconfig` (Windows) or `ifconfig` / `ip addr` (Linux/macOS).
+
+To also expose the frontend dev server on the network:
+
+```bash
+npm run dev -- --host
+```
+
+This makes the frontend available at `http://<your-local-ip>:5173` from other devices.
+
 ## Docker setup
 
 ### Build and run
