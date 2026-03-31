@@ -28,7 +28,7 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=["*"] if not settings.is_production else settings.cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Session-Token"],
