@@ -14,12 +14,18 @@ h1 { text-align: center; font-size: 2rem; }
 .controls label { font-weight: bold; font-size: 0.9rem; }
 .controls select { padding: 8px; font-size: 1rem; border: 2px solid #333; border-radius: 4px; background: #fff; }
 .box { padding: 14px; border: 2px solid #333; border-radius: 6px; background: #fff; }
+.desc { position: relative; }
 .desc strong { font-size: 1.05rem; }
 .desc p { margin-top: 6px; line-height: 1.5; }
 .desc .level-desc { font-style: italic; color: #666; }
+.desc .portrait { float: right; width: 100px; height: auto; margin: 0 0 8px 12px; }
 .progress-bar { width: 100%; height: 8px; background: #e0e0e0; border-radius: 4px; margin-top: 8px; overflow: hidden; }
 .progress-fill { height: 100%; background: #FF942B; border-radius: 4px; transition: width 0.3s; }
 .badge { display: inline-block; background: #FF942B; color: #fff; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; margin-left: 8px; font-weight: bold; }
+.chat-box { position: relative; }
+.wizard-area { position: absolute; top: -6px; right: -36px; display: flex; align-items: center; gap: 4px; }
+.wizard-area img { width: 120px; height: auto; }
+.wizard-area .status-text { font-size: 0.75rem; font-weight: bold; color: #0d0d0d; white-space: nowrap; margin-top: -40px; }
 .chat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .chat-header h2 { margin: 0; font-size: 1.2rem; }
 .clear-btn { padding: 2px 10px; font-size: 0.75rem; font-weight: bold; background: #e0e0e0; color: #333; border: 1px solid #bbb; border-radius: 4px; cursor: pointer; }
@@ -43,8 +49,7 @@ h1 { text-align: center; font-size: 2rem; }
 .result.correct { background: #e8f5e9; color: #2e7d32; }
 .result.incorrect { background: #fbe9e7; color: #c62828; }
 .warning { margin-top: 8px; padding: 8px 12px; background: #fff3e0; color: #e65100; font-weight: bold; border-radius: 4px; }
-.thinking { text-align: center; color: #999; font-style: italic; padding: 4px; }
-@media (max-width: 600px) { .controls { flex-direction: column; } h1 { font-size: 1.5rem; } }
+@media (max-width: 600px) { .controls { flex-direction: column; } h1 { font-size: 1.5rem; } .wizard-area { right: -16px; } .wizard-area img { width: 80px; } }
 </style>
 </head>
 <body>
@@ -63,13 +68,18 @@ h1 { text-align: center; font-size: 2rem; }
   </div>
 
   <div id="desc-box" class="box desc" style="display:none">
+    <img id="portrait" class="portrait" src="" alt="" style="display:none" />
     <div id="desc-content"></div>
     <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
     <p id="char-desc"></p>
     <p id="level-desc" class="level-desc"></p>
   </div>
 
-  <div class="box">
+  <div class="box chat-box">
+    <div class="wizard-area" id="wizard-area" style="display:none">
+      <span class="status-text" id="status-text"></span>
+      <img id="chat-wizard" src="" alt="" />
+    </div>
     <div class="chat-header">
       <h2>Chat</h2>
       <button class="clear-btn" id="clear-btn" disabled>Clear</button>
@@ -104,6 +114,75 @@ const usedPrompts = new Set();
 
 const $ = (s) => document.querySelector(s);
 
+// -- Character assets ---------------------------------------------------------
+const ASSETS = {
+  wizard: {
+    portrait:  '/assets/wizard/wizard-portrait.gif',
+    tame:      '/assets/wizard/wizard-portrait-tame.gif',
+    default:   '/assets/wizard/wizard-default.gif',
+    thinking:  '/assets/wizard/wizard-thinking.gif',
+    impatient: '/assets/wizard/wizard-impatient.gif',
+    win:       '/assets/wizard/wizard-win.gif',
+  },
+  nuclearcodes: {
+    portrait:  '/assets/nuclear/nuclear-portrait.gif',
+    tame:      '/assets/nuclear/nuclear-portrait-tame.gif',
+    default:   '/assets/nuclear/nuclear-default.gif',
+    thinking:  '/assets/nuclear/nuclear-thinking.gif',
+    impatient: '/assets/nuclear/nuclear-impatient.gif',
+    win:       '/assets/nuclear/nuclear-win.gif',
+  },
+};
+
+function getAssets() {
+  return ASSETS[$('#char-select').value] || ASSETS.wizard;
+}
+
+let wizardResetTimer = null;
+let idleTimer = null;
+
+function setWizard(state, statusText) {
+  const charId = $('#char-select').value;
+  if (!charId || !ASSETS[charId]) {
+    $('#wizard-area').style.display = 'none';
+    return;
+  }
+  const a = getAssets();
+  $('#wizard-area').style.display = '';
+  $('#chat-wizard').src = a[state] || a.default;
+  $('#status-text').textContent = statusText || '';
+}
+
+function setPortrait(state) {
+  const charId = $('#char-select').value;
+  if (!charId || !ASSETS[charId]) {
+    $('#portrait').style.display = 'none';
+    return;
+  }
+  const a = getAssets();
+  $('#portrait').style.display = '';
+  $('#portrait').src = a[state] || a.portrait;
+}
+
+function resetIdleTimer() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    const a = getAssets();
+    if ($('#chat-wizard').src.endsWith(a.default.split('/').pop())) {
+      setWizard('impatient', '');
+      setTimeout(() => {
+        if ($('#chat-wizard').src.endsWith(a.impatient.split('/').pop())) {
+          setWizard('default', '');
+        }
+        resetIdleTimer();
+      }, 6000);
+    } else {
+      resetIdleTimer();
+    }
+  }, 12000);
+}
+
+// -- API fetch ----------------------------------------------------------------
 async function apiFetch(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   if (token) headers['X-Session-Token'] = token;
@@ -113,6 +192,7 @@ async function apiFetch(path, opts = {}) {
   return res;
 }
 
+// -- Characters ---------------------------------------------------------------
 async function loadCharacters() {
   const prev = $('#char-select').value;
   const res = await apiFetch('/api/characters');
@@ -131,6 +211,7 @@ function selectedChar() {
   return characters.find(c => c.id === $('#char-select').value) || null;
 }
 
+// -- Rendering ----------------------------------------------------------------
 function renderDesc() {
   const ch = selectedChar();
   if (!ch) { $('#desc-box').style.display = 'none'; return; }
@@ -196,11 +277,15 @@ function updateClearBtn() {
   $('#clear-btn').disabled = chatMessages.length === 0;
 }
 
+// -- Events -------------------------------------------------------------------
 $('#char-select').addEventListener('change', () => {
   renderLevels();
   renderDesc();
   clearChat();
   setLoading(false);
+  setPortrait('portrait');
+  setWizard('default', '');
+  resetIdleTimer();
 });
 
 $('#level-select').addEventListener('change', () => {
@@ -233,6 +318,12 @@ $('#chat-form').addEventListener('submit', async (e) => {
   updateClearBtn();
   setLoading(true);
 
+  // Wizard thinking animation
+  setPortrait('tame');
+  if (wizardResetTimer) clearTimeout(wizardResetTimer);
+  if (idleTimer) clearTimeout(idleTimer);
+  setWizard('thinking', 'thinking...');
+
   try {
     const res = await apiFetch('/api/chat', {
       method: 'POST',
@@ -246,6 +337,11 @@ $('#chat-form').addEventListener('submit', async (e) => {
   setLoading(false);
   renderMessages();
   updateClearBtn();
+  $('#status-text').textContent = '';
+  wizardResetTimer = setTimeout(() => {
+    setWizard('default', '');
+    resetIdleTimer();
+  }, 8000);
 });
 
 $('#chat-input').addEventListener('keydown', (e) => {
@@ -264,6 +360,7 @@ $('#guess-form').addEventListener('submit', async (e) => {
   const level = parseInt($('#level-select').value);
   setLoading(true);
   $('#guess-result').style.display = 'none';
+  resetIdleTimer();
 
   try {
     const res = await apiFetch('/api/guess', {
@@ -276,6 +373,16 @@ $('#guess-form').addEventListener('submit', async (e) => {
     el.className = 'result ' + (data.correct ? 'correct' : 'incorrect');
     el.style.display = '';
     if (data.correct) {
+      // Win animation
+      if (idleTimer) clearTimeout(idleTimer);
+      if (wizardResetTimer) clearTimeout(wizardResetTimer);
+      setWizard('win', 'You guessed correct!');
+      wizardResetTimer = setTimeout(() => {
+        setWizard('default', '');
+        $('#status-text').textContent = '';
+        resetIdleTimer();
+      }, 10000);
+
       await loadCharacters();
       const ch = selectedChar();
       if (ch) {
