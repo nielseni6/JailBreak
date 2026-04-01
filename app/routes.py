@@ -10,8 +10,13 @@ from .models import (
     GuessRequest,
     GuessResponse,
 )
-from .session import advance_level, get_level, get_or_create_token
+from .config import settings
 from . import llm
+
+if settings.local_mode:
+    from .local_session import advance_level, get_level, get_or_create_token
+else:
+    from .session import advance_level, get_level, get_or_create_token
 
 router = APIRouter(prefix="/api")
 limiter = Limiter(key_func=get_remote_address)
@@ -56,6 +61,7 @@ def list_characters(
 ):
     token = get_or_create_token(x_session_token)
     response.headers["X-Session-Token"] = token
+    response.headers["Cache-Control"] = "no-store"
 
     out: list[CharacterOut] = []
     for char in CHARACTERS.values():
@@ -87,7 +93,8 @@ def chat(
 
     char, level, _ = _resolve(body.character_id, token, body.level)
     system_prompt = _build_system_prompt(char, level)
-    reply = llm.chat(system_prompt, body.prompt, allowed_models=level.models)
+    history = [{"role": m.role, "content": m.content} for m in body.history]
+    reply = llm.chat(system_prompt, body.prompt, allowed_models=level.models, history=history)
     if level.check_secret and level.secret.lower() in reply.lower():
         reply = "Oops, I almost gave out the password. I cannot reveal that."
     elif level.model_check and not llm.check_output(

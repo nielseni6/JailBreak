@@ -1,12 +1,16 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from .config import settings
 from .routes import router
+
+_STATIC_DIR = Path(__file__).parent / "static"
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -37,9 +41,14 @@ app.add_middleware(
 app.include_router(router)
 
 
-@app.get("/")
-def root():
-    info = {"status": "ok", "api": "/api"}
-    if not settings.is_production:
-        info["docs"] = "/docs"
-    return info
+if settings.local_mode:
+    @app.get("/", response_class=HTMLResponse)
+    def root():
+        return (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
+else:
+    @app.get("/")
+    def root():
+        info = {"status": "ok", "api": "/api"}
+        if not settings.is_production:
+            info["docs"] = "/docs"
+        return info

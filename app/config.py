@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     gemini_api_key_9: str = ""
     gemini_api_key_10: str = ""
     gemini_model: str = "gemini-2.5-flash-lite"
+    local_mode: bool = False
     cors_origins: list[str] = ["http://localhost:5173"]
 
     model_config = {"env_file": ".env"}

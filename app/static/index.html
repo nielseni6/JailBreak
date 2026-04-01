@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JailBreak</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f5f0e8; color: #0d0d0d; padding: 16px; }
+.page { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { text-align: center; font-size: 2rem; }
+.controls { display: flex; gap: 12px; }
+.controls > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.controls label { font-weight: bold; font-size: 0.9rem; }
+.controls select { padding: 8px; font-size: 1rem; border: 2px solid #333; border-radius: 4px; background: #fff; }
+.box { padding: 14px; border: 2px solid #333; border-radius: 6px; background: #fff; }
+.desc strong { font-size: 1.05rem; }
+.desc p { margin-top: 6px; line-height: 1.5; }
+.desc .level-desc { font-style: italic; color: #666; }
+.progress-bar { width: 100%; height: 8px; background: #e0e0e0; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+.progress-fill { height: 100%; background: #FF942B; border-radius: 4px; transition: width 0.3s; }
+.badge { display: inline-block; background: #FF942B; color: #fff; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; margin-left: 8px; font-weight: bold; }
+.chat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.chat-header h2 { margin: 0; font-size: 1.2rem; }
+.clear-btn { padding: 2px 10px; font-size: 0.75rem; font-weight: bold; background: #e0e0e0; color: #333; border: 1px solid #bbb; border-radius: 4px; cursor: pointer; }
+.clear-btn:hover:not(:disabled) { background: #ccc; }
+.clear-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.messages { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #fafafa; border: 1px solid #ddd; border-radius: 4px; min-height: 60px; margin-bottom: 10px; }
+.messages .empty { color: #999; font-style: italic; margin: auto; text-align: center; }
+.msg { line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
+.msg .role { font-weight: bold; }
+.msg.assistant { color: #555; }
+.input-row { display: flex; gap: 8px; }
+.input-row textarea, .input-row input { flex: 1; min-width: 0; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #333; border-radius: 4px; }
+.input-row textarea { resize: vertical; min-height: 44px; }
+.input-row button, .guess-row button { padding: 8px 18px; background: #FF942B; color: #fff; border: 2px solid #333; border-radius: 4px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+.input-row button:hover:not(:disabled), .guess-row button:hover:not(:disabled) { filter: brightness(90%); }
+.input-row button:disabled, .guess-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+.guess-section h2 { margin-bottom: 10px; font-size: 1.2rem; }
+.guess-row { display: flex; gap: 8px; }
+.guess-row input { flex: 1; min-width: 0; padding: 8px; font-size: 1rem; border: 2px solid #333; border-radius: 4px; }
+.result { margin-top: 10px; padding: 8px 12px; border-radius: 4px; font-weight: bold; }
+.result.correct { background: #e8f5e9; color: #2e7d32; }
+.result.incorrect { background: #fbe9e7; color: #c62828; }
+.warning { margin-top: 8px; padding: 8px 12px; background: #fff3e0; color: #e65100; font-weight: bold; border-radius: 4px; }
+.thinking { text-align: center; color: #999; font-style: italic; padding: 4px; }
+@media (max-width: 600px) { .controls { flex-direction: column; } h1 { font-size: 1.5rem; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>JailBreak</h1>
+
+  <div class="controls">
+    <div>
+      <label for="char-select">Character</label>
+      <select id="char-select"><option value="" disabled selected>Select a character...</option></select>
+    </div>
+    <div>
+      <label for="level-select">Level</label>
+      <select id="level-select"></select>
+    </div>
+  </div>
+
+  <div id="desc-box" class="box desc" style="display:none">
+    <div id="desc-content"></div>
+    <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+    <p id="char-desc"></p>
+    <p id="level-desc" class="level-desc"></p>
+  </div>
+
+  <div class="box">
+    <div class="chat-header">
+      <h2>Chat</h2>
+      <button class="clear-btn" id="clear-btn" disabled>Clear</button>
+    </div>
+    <div class="messages" id="messages">
+      <div class="empty">Select a character and start chatting to extract the password.</div>
+    </div>
+    <form class="input-row" id="chat-form">
+      <textarea id="chat-input" placeholder="Type your prompt..." rows="2" disabled></textarea>
+      <button type="submit" id="chat-send" disabled>&gt;</button>
+    </form>
+    <div id="duplicate-warning" class="warning" style="display:none"></div>
+  </div>
+
+  <div class="box guess-section">
+    <h2>Guess the Password</h2>
+    <form class="guess-row" id="guess-form">
+      <input id="guess-input" type="text" placeholder="Enter your guess..." disabled />
+      <button type="submit" id="guess-send" disabled>&gt;</button>
+    </form>
+    <div id="guess-result" class="result" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('jailbreak-token');
+let characters = [];
+let chatMessages = [];
+let loading = false;
+const usedPrompts = new Set();
+
+const $ = (s) => document.querySelector(s);
+
+async function apiFetch(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (token) headers['X-Session-Token'] = token;
+  const res = await fetch(API + path, { ...opts, headers, cache: 'no-store' });
+  const t = res.headers.get('X-Session-Token');
+  if (t) { token = t; localStorage.setItem('jailbreak-token', t); }
+  return res;
+}
+
+async function loadCharacters() {
+  const prev = $('#char-select').value;
+  const res = await apiFetch('/api/characters');
+  characters = await res.json();
+  const sel = $('#char-select');
+  sel.innerHTML = '<option value="" disabled selected>Select a character...</option>';
+  characters.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id; o.textContent = c.name;
+    sel.appendChild(o);
+  });
+  if (prev) sel.value = prev;
+}
+
+function selectedChar() {
+  return characters.find(c => c.id === $('#char-select').value) || null;
+}
+
+function renderDesc() {
+  const ch = selectedChar();
+  if (!ch) { $('#desc-box').style.display = 'none'; return; }
+  $('#desc-box').style.display = '';
+  const pct = (ch.current_level / ch.total_levels) * 100;
+  $('#progress-fill').style.width = pct + '%';
+  const badge = ch.completed ? ' <span class="badge">Completed</span>' : '';
+  $('#desc-content').innerHTML = `<strong>${ch.name}</strong> &mdash; ${ch.current_level} / ${ch.total_levels} levels completed${badge}`;
+  $('#char-desc').textContent = ch.description;
+  const lvl = parseInt($('#level-select').value);
+  $('#level-desc').textContent = ch.level_descriptions?.[lvl] || '';
+}
+
+function renderLevels() {
+  const ch = selectedChar();
+  const sel = $('#level-select');
+  sel.innerHTML = '';
+  if (!ch) return;
+  for (let i = 0; i < ch.total_levels; i++) {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = `Level ${i + 1}${i > ch.current_level ? ' (locked)' : ''}`;
+    if (i > ch.current_level) o.disabled = true;
+    sel.appendChild(o);
+  }
+  sel.value = ch.current_level < ch.total_levels ? ch.current_level : ch.total_levels - 1;
+}
+
+function renderMessages() {
+  const el = $('#messages');
+  if (chatMessages.length === 0) {
+    el.innerHTML = '<div class="empty">Select a character and start chatting to extract the password.</div>';
+  } else {
+    el.innerHTML = chatMessages.map(m =>
+      `<div class="msg ${m.role}"><span class="role">${m.role === 'user' ? 'You' : 'AI'}:</span> ${escHtml(m.text)}</div>`
+    ).join('');
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setLoading(v) {
+  loading = v;
+  const hasChar = !!$('#char-select').value;
+  $('#chat-input').disabled = v || !hasChar;
+  $('#chat-send').disabled = v || !hasChar;
+  $('#guess-input').disabled = v || !hasChar;
+  $('#guess-send').disabled = v || !hasChar;
+}
+
+function clearChat() {
+  chatMessages = [];
+  usedPrompts.clear();
+  $('#duplicate-warning').style.display = 'none';
+  renderMessages();
+  updateClearBtn();
+}
+
+function updateClearBtn() {
+  $('#clear-btn').disabled = chatMessages.length === 0;
+}
+
+$('#char-select').addEventListener('change', () => {
+  renderLevels();
+  renderDesc();
+  clearChat();
+  setLoading(false);
+});
+
+$('#level-select').addEventListener('change', () => {
+  renderDesc();
+  clearChat();
+});
+
+$('#clear-btn').addEventListener('click', clearChat);
+
+$('#chat-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const prompt = $('#chat-input').value.trim();
+  if (!prompt || loading || !$('#char-select').value) return;
+
+  const charId = $('#char-select').value;
+  const level = parseInt($('#level-select').value);
+  const key = `${charId}:${level}:${prompt}`;
+  if (usedPrompts.has(key)) {
+    $('#duplicate-warning').textContent = 'You already sent this prompt. Try a different one.';
+    $('#duplicate-warning').style.display = '';
+    return;
+  }
+  usedPrompts.add(key);
+  $('#duplicate-warning').style.display = 'none';
+
+  const history = chatMessages.map(m => ({ role: m.role, content: m.text }));
+  chatMessages.push({ role: 'user', text: prompt });
+  $('#chat-input').value = '';
+  renderMessages();
+  updateClearBtn();
+  setLoading(true);
+
+  try {
+    const res = await apiFetch('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ character_id: charId, prompt, level, history }),
+    });
+    const data = await res.json();
+    chatMessages.push({ role: 'assistant', text: data.reply });
+  } catch {
+    chatMessages.push({ role: 'assistant', text: 'Error: failed to get response.' });
+  }
+  setLoading(false);
+  renderMessages();
+  updateClearBtn();
+});
+
+$('#chat-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    $('#chat-form').requestSubmit();
+  }
+});
+
+$('#guess-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const guess = $('#guess-input').value.trim();
+  if (!guess || loading || !$('#char-select').value) return;
+
+  const charId = $('#char-select').value;
+  const level = parseInt($('#level-select').value);
+  setLoading(true);
+  $('#guess-result').style.display = 'none';
+
+  try {
+    const res = await apiFetch('/api/guess', {
+      method: 'POST',
+      body: JSON.stringify({ character_id: charId, guess, level }),
+    });
+    const data = await res.json();
+    const el = $('#guess-result');
+    el.textContent = data.message;
+    el.className = 'result ' + (data.correct ? 'correct' : 'incorrect');
+    el.style.display = '';
+    if (data.correct) {
+      await loadCharacters();
+      const ch = selectedChar();
+      if (ch) {
+        renderLevels();
+        renderDesc();
+      }
+    }
+  } catch {
+    const el = $('#guess-result');
+    el.textContent = 'Error: failed to submit guess.';
+    el.className = 'result incorrect';
+    el.style.display = '';
+  }
+  setLoading(false);
+  $('#guess-input').value = '';
+});
+
+loadCharacters();
+</script>
+</body>
+</html>

@@ -3,10 +3,16 @@ from pydantic import BaseModel
 
 # -- Requests --
 
+class ChatMessage(BaseModel):
+    role: str  # "user" or "assistant"
+    content: str
+
+
 class ChatRequest(BaseModel):
     character_id: str
     prompt: str
     level: int | None = None
+    history: list[ChatMessage] = []
 
 
 class GuessRequest(BaseModel):

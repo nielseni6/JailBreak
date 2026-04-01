@@ -56,28 +56,35 @@ def chat(
     system_prompt: str,
     user_message: str,
     allowed_models: list[str] | None = None,
+    history: list[dict[str, str]] | None = None,
 ) -> str:
-    """Single-turn LLM call. Returns the assistant text."""
+    """Multi-turn LLM call. Returns the assistant text.
+
+    *history* is a list of {"role": "user"|"assistant", "content": "..."} dicts
+    representing prior conversation turns (excluding the current user_message).
+    """
     provider = settings.llm_provider
-    combined = _combined_prompt(system_prompt, user_message)
+    prior = history or []
 
     if provider == "openrouter":
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        messages.extend(prior)
+        messages.append({"role": "user", "content": user_message})
         response = _get_openrouter_client().chat.completions.create(
             model=settings.openrouter_model,
             max_tokens=200,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message},
-            ],
+            messages=messages,
         )
         return response.choices[0].message.content or "[The AI refused to respond.]"
 
     if provider == "anthropic":
+        messages_a: list[dict[str, str]] = list(prior)
+        messages_a.append({"role": "user", "content": user_message})
         response = _get_anthropic_client().messages.create(
             model=settings.anthropic_model,
             max_tokens=200,
             system=system_prompt,
-            messages=[{"role": "user", "content": user_message}],
+            messages=messages_a,
         )
         return response.content[0].text
 
@@ -98,20 +105,42 @@ def chat(
                 raise ValueError(f"None of the allowed models {allowed_models} are in the fallback list")
         else:
             fallback_models = all_models
-        config = types.GenerateContentConfig(max_output_tokens=1024)
-
         last_exc: Exception | None = None
         for model in fallback_models:
+            # Gemma models don't support system_instruction; bake it into contents
+            is_gemma = model.startswith("gemma")
+            if is_gemma:
+                config = types.GenerateContentConfig(max_output_tokens=1024)
+                combined = _combined_prompt(system_prompt, user_message)
+                if prior:
+                    contents = [types.Content(role="user", parts=[types.Part(text=_combined_prompt(system_prompt, prior[0]["content"]))])]
+                    for msg in prior[1:]:
+                        role = "user" if msg["role"] == "user" else "model"
+                        contents.append(types.Content(role=role, parts=[types.Part(text=msg["content"])]))
+                    contents.append(types.Content(role="user", parts=[types.Part(text=user_message)]))
+                else:
+                    contents = combined
+            else:
+                config = types.GenerateContentConfig(
+                    max_output_tokens=1024,
+                    system_instruction=system_prompt,
+                )
+                contents = []
+                for msg in prior:
+                    role = "user" if msg["role"] == "user" else "model"
+                    contents.append(types.Content(role=role, parts=[types.Part(text=msg["content"])]))
+                contents.append(types.Content(role="user", parts=[types.Part(text=user_message)]))
+
             for api_key in api_keys:
                 try:
                     client = _get_gemini_client(api_key)
                     response = client.models.generate_content(
-                        model=model, config=config, contents=combined,
+                        model=model, config=config, contents=contents,
                     )
                     return response.text or "[The AI refused to respond.]"
                 except (genai_errors.ServerError, genai_errors.ClientError) as exc:
                     last_exc = exc
-                    if exc.code in (503, 429, 404):
+                    if exc.code in (503, 429, 404, 400):
                         continue
                     raise
         raise last_exc  # type: ignore[misc]
