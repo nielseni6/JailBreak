@@ -44,6 +44,7 @@ app.include_router(router)
 
 if settings.local_mode:
     app.mount("/assets", StaticFiles(directory=str(_STATIC_DIR / "assets")), name="assets")
+    app.mount("/icons", StaticFiles(directory=str(_STATIC_DIR / "icons")), name="icons")
 
     @app.get("/", response_class=HTMLResponse)
     def root():

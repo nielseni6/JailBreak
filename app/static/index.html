@@ -12,8 +12,10 @@ h1 { text-align: center; font-size: 2rem; }
 .controls { display: flex; gap: 12px; }
 .controls > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .controls label { font-weight: bold; font-size: 0.9rem; }
-.controls select { padding: 8px; font-size: 1rem; border: 2px solid #333; border-radius: 4px; background: #fff; }
-.box { padding: 14px; border: 2px solid #333; border-radius: 6px; background: #fff; }
+.doodle, .box, .controls select, .messages, .input-row textarea, .input-row input, .input-row button, .guess-row input, .guess-row button, .result, .warning { border-style: solid; border-width: 10px; border-image: url(/icons/doodle-border.svg) 10 10 10 10 stretch stretch; }
+.controls select { padding: 8px; font-size: 1rem; background: #fff; appearance: auto; }
+.controls select:disabled { opacity: 0.5; cursor: not-allowed; }
+.box { padding: 16px; }
 .desc { position: relative; }
 .desc strong { font-size: 1.05rem; }
 .desc p { margin-top: 6px; line-height: 1.5; }
@@ -31,24 +33,25 @@ h1 { text-align: center; font-size: 2rem; }
 .clear-btn { padding: 2px 10px; font-size: 0.75rem; font-weight: bold; background: #e0e0e0; color: #333; border: 1px solid #bbb; border-radius: 4px; cursor: pointer; }
 .clear-btn:hover:not(:disabled) { background: #ccc; }
 .clear-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.messages { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #fafafa; border: 1px solid #ddd; border-radius: 4px; min-height: 60px; margin-bottom: 10px; }
+.messages { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #fff; min-height: 80px; margin-bottom: 12px; }
 .messages .empty { color: #999; font-style: italic; margin: auto; text-align: center; }
 .msg { line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
 .msg .role { font-weight: bold; }
 .msg.assistant { color: #555; }
 .input-row { display: flex; gap: 8px; }
-.input-row textarea, .input-row input { flex: 1; min-width: 0; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #333; border-radius: 4px; }
+.input-row textarea, .input-row input { flex: 1; min-width: 0; padding: 8px 12px; font-size: 1rem; font-family: inherit; }
+.input-row textarea:disabled, .input-row input:disabled, .guess-row input:disabled { opacity: 0.5; }
 .input-row textarea { resize: vertical; min-height: 44px; }
-.input-row button, .guess-row button { padding: 8px 18px; background: #FF942B; color: #fff; border: 2px solid #333; border-radius: 4px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+.input-row button, .guess-row button { padding: 8px 20px; background: #FF942B; color: #fff; font-size: 1rem; font-weight: bold; cursor: pointer; }
 .input-row button:hover:not(:disabled), .guess-row button:hover:not(:disabled) { filter: brightness(90%); }
 .input-row button:disabled, .guess-row button:disabled { opacity: 0.5; cursor: not-allowed; }
 .guess-section h2 { margin-bottom: 10px; font-size: 1.2rem; }
 .guess-row { display: flex; gap: 8px; }
-.guess-row input { flex: 1; min-width: 0; padding: 8px; font-size: 1rem; border: 2px solid #333; border-radius: 4px; }
-.result { margin-top: 10px; padding: 8px 12px; border-radius: 4px; font-weight: bold; }
+.guess-row input { flex: 1; min-width: 0; padding: 8px 12px; font-size: 1rem; }
+.result { margin-top: 12px; padding: 8px 12px; font-weight: bold; }
 .result.correct { background: #e8f5e9; color: #2e7d32; }
 .result.incorrect { background: #fbe9e7; color: #c62828; }
-.warning { margin-top: 8px; padding: 8px 12px; background: #fff3e0; color: #e65100; font-weight: bold; border-radius: 4px; }
+.warning { margin-top: 8px; padding: 8px 12px; background: #fff3e0; color: #e65100; font-weight: bold; }
 @media (max-width: 600px) { .controls { flex-direction: column; } h1 { font-size: 1.5rem; } .wizard-area { right: -16px; } .wizard-area img { width: 80px; } }
 </style>
 </head>
@@ -383,6 +386,7 @@ $('#guess-form').addEventListener('submit', async (e) => {
         resetIdleTimer();
       }, 10000);
 
+      clearChat();
       await loadCharacters();
       const ch = selectedChar();
       if (ch) {
