@@ -229,7 +229,7 @@ function renderDesc() {
   const pct = (ch.current_level / ch.total_levels) * 100;
   $('#progress-fill').style.width = pct + '%';
   const badge = ch.completed ? ' <span class="badge">Completed</span>' : '';
-  $('#desc-content').innerHTML = `<strong>${ch.name}</strong> &mdash; ${ch.current_level} / ${ch.total_levels} levels completed${badge}`;
+  $('#desc-content').innerHTML = `<strong>${escHtml(ch.name)}</strong> &mdash; ${ch.current_level} / ${ch.total_levels} levels completed${badge}`;
   $('#char-desc').textContent = ch.description;
   const lvl = parseInt($('#level-select').value);
   $('#level-desc').textContent = ch.level_descriptions?.[lvl] || '';
@@ -263,7 +263,7 @@ function renderMessages() {
 }
 
 function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 function setLoading(v) {
