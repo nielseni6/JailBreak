@@ -167,6 +167,13 @@ function setPortrait(state) {
   $('#portrait').src = a[state] || a.portrait;
 }
 
+function updatePortrait() {
+  const ch = selectedChar();
+  const lvl = parseInt($('#level-select').value);
+  const isFinal = ch ? lvl === ch.total_levels - 1 : false;
+  setPortrait(isFinal ? 'portrait' : 'tame');
+}
+
 function resetIdleTimer() {
   if (idleTimer) clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
@@ -286,7 +293,7 @@ $('#char-select').addEventListener('change', () => {
   renderDesc();
   clearChat();
   setLoading(false);
-  setPortrait('portrait');
+  updatePortrait();
   setWizard('default', '');
   resetIdleTimer();
 });
@@ -294,6 +301,7 @@ $('#char-select').addEventListener('change', () => {
 $('#level-select').addEventListener('change', () => {
   renderDesc();
   clearChat();
+  updatePortrait();
 });
 
 $('#clear-btn').addEventListener('click', clearChat);
@@ -322,7 +330,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   setLoading(true);
 
   // Wizard thinking animation
-  setPortrait('tame');
+  setPortrait('tame');  // always tame while thinking
   if (wizardResetTimer) clearTimeout(wizardResetTimer);
   if (idleTimer) clearTimeout(idleTimer);
   setWizard('thinking', 'thinking...');
@@ -340,6 +348,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   setLoading(false);
   renderMessages();
   updateClearBtn();
+  updatePortrait();
   $('#status-text').textContent = '';
   wizardResetTimer = setTimeout(() => {
     setWizard('default', '');
