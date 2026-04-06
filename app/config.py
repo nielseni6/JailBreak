@@ -1,9 +1,15 @@
+import secrets
+import warnings
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
+
+_INSECURE_DEFAULT = "change-me-in-production"
 
 
 class Settings(BaseSettings):
     environment: str = "development"  # "development" or "production"
-    secret_key: str = "change-me-in-production"  # used to sign session cookies
+    secret_key: str = _INSECURE_DEFAULT  # used to sign session cookies
     llm_provider: str = "gemini"
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-4-20250514"
@@ -25,6 +31,22 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
 
     model_config = {"env_file": ".env"}
+
+    @model_validator(mode="after")
+    def _enforce_secret_key(self):
+        if self.secret_key == _INSECURE_DEFAULT:
+            if self.is_production:
+                raise ValueError(
+                    "SECRET_KEY must be set to a strong random value in production. "
+                    'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(32))"'
+                )
+            self.secret_key = secrets.token_urlsafe(32)
+            warnings.warn(
+                "No SECRET_KEY set \u2014 using a random ephemeral key. "
+                "Sessions will not persist across server restarts.",
+                stacklevel=2,
+            )
+        return self
 
     @property
     def is_production(self) -> bool:
