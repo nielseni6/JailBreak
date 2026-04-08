@@ -57,7 +57,7 @@ GEMINI_API_KEY=your-key-here
 
 The game uses a fallback chain across Gemini and Gemma models. When a model or key hits a rate limit (429), server error (503), or not-found (404), the next key/model is tried automatically.
 
-**Alternative providers** (OpenRouter, Anthropic) are also supported — see `.env.example` for details.
+**Alternative providers** (OpenRouter, Anthropic) are also supported — see `.env.example` for details. Note that the built-in characters use per-level model restrictions (`gemma*` for early levels, `gemini*` for harder levels) which only apply to the Gemini provider. Other providers will work but use a single model for all levels, so the difficulty scaling is lost. If you're using OpenRouter or Anthropic, you can create custom characters with `models=None` (the default) to skip model filtering.
 
 **Production settings:**
 
