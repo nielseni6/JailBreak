@@ -31,6 +31,10 @@ cp .env.example .env
 
 Open `.env` and paste your key:
 
+```bash
+nano .env
+```
+
 ```env
 GEMINI_API_KEY=your-key-here
 ```
