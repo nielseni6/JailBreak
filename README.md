@@ -16,7 +16,7 @@ You chat with AI-powered characters, each guarding a secret password. Your goal 
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/your-username/JailBreak.git
+git clone https://github.com/nielseni6/JailBreak.git
 cd JailBreak
 ```
 
@@ -68,7 +68,11 @@ CORS_ORIGINS=["https://yourdomain.com"]
 ```
 
 - `ENVIRONMENT=production` disables `/docs` and `/redoc`
-- `SECRET_KEY` is used to sign session tokens — change from the default in production
+- `SECRET_KEY` is used to sign session tokens. **The server will refuse to start in production if this is not set.** Generate one with:
+  ```bash
+  python -c "import secrets; print(secrets.token_urlsafe(32))"
+  ```
+  In development, if no key is set, a random ephemeral key is generated automatically (sessions won't persist across restarts).
 
 ### 5. Add characters
 
@@ -110,33 +114,38 @@ Each character needs:
   - `rules` — defence instructions injected into the system prompt
   - `models` (optional) — glob patterns to restrict which models are used (e.g. `["gemma*"]`, `["gemini*"]`). Defaults to all models.
   - `check_secret` (optional) — if `True`, the server redacts any LLM output containing the secret. Defaults to `False`.
+  - `model_check` (optional) — if `True`, a second LLM pass checks whether the response leaks the password. Defaults to `False`.
+  - `checker_models` (optional) — glob patterns for which models the checker can use. Defaults to all models.
+  - `checker_rules` (optional) — additional instructions injected into the checker's system prompt.
   - `user_desc` (optional) — player-facing description of the level's challenge
 
 ### 6. Start the server
+
+**Local mode (recommended for playing):**
+
+```bash
+python -m app --local
+```
+
+This serves the browser UI at `http://localhost:8000` and stores player progress in `data/sessions.json` (persists across restarts). Open the URL in your browser to start playing.
+
+**API-only mode:**
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-The API starts at `http://localhost:8000`. API docs are available at `http://localhost:8000/docs` (development mode only).
+The API starts at `http://localhost:8000`. API docs are available at `http://localhost:8000/docs` (development mode only). This mode does not serve the frontend — use it when connecting a separate frontend or testing the API directly.
 
 **LAN / network testing:**
 
 To make the server accessible to other devices on your local network:
 
 ```bash
-uvicorn app.main:app --reload --host 0.0.0.0
+python -m app --local --host 0.0.0.0
 ```
 
 Then open `http://<your-local-ip>:8000` from another device on the same network. You can find your local IP with `ipconfig` (Windows) or `ifconfig` / `ip addr` (Linux/macOS).
-
-To also expose the frontend dev server on the network:
-
-```bash
-npm run dev -- --host
-```
-
-This makes the frontend available at `http://<your-local-ip>:5173` from other devices.
 
 ## Docker setup
 
@@ -236,7 +245,13 @@ app/
   characters.py    # Character & level definitions
   models.py        # Pydantic request/response schemas
   routes.py        # API endpoints with rate limits
-  session.py       # Signed cookie session tracking (stateless)
+  session.py       # Signed cookie session tracking (stateless, production)
+  local_session.py # File-based session storage (local mode)
+  __main__.py      # CLI entry point (python -m app --local)
+  static/
+    index.html     # Browser UI (served in local mode)
+    assets/        # Character portraits and animations
+    icons/         # UI icons
 Dockerfile         # Production container image
 .dockerignore      # Files excluded from Docker build
 ```
