@@ -31,9 +31,16 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     )
 
 
+if settings.local_mode:
+    _cors_origins = ["*"]
+elif settings.cors_origins:
+    _cors_origins = settings.cors_origins
+else:
+    _cors_origins = []
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if not settings.is_production else settings.cors_origins,
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Session-Token"],
@@ -46,9 +53,11 @@ if settings.local_mode:
     app.mount("/assets", StaticFiles(directory=str(_STATIC_DIR / "assets")), name="assets")
     app.mount("/icons", StaticFiles(directory=str(_STATIC_DIR / "icons")), name="icons")
 
+    _index_html = (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
+
     @app.get("/", response_class=HTMLResponse)
     def root():
-        return (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        return _index_html
 else:
     @app.get("/")
     def root():

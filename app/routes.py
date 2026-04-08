@@ -55,7 +55,9 @@ def _build_system_prompt(char: CharacterConfig, level: LevelConfig) -> str:
 
 
 @router.get("/characters", response_model=list[CharacterOut])
+@limiter.limit("30/minute")
 def list_characters(
+    request: Request,
     response: Response,
     x_session_token: str | None = Header(None),
 ):
