@@ -39,7 +39,7 @@ def test_get_level_default_zero():
 
 def test_advance_level_increments():
     token = session._encode({})
-    new_level, token2 = session.advance_level(token, "wizard")
+    new_level, token2 = session.advance_level(token, "wizard", 10)
     assert new_level == 1
-    new_level2, token3 = session.advance_level(token2, "wizard")
+    new_level2, token3 = session.advance_level(token2, "wizard", 10)
     assert new_level2 == 2

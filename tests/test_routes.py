@@ -66,16 +66,16 @@ def test_chat_check_secret_redacts(client, mock_llm):
 
 
 def test_chat_no_redaction_when_disabled(client, mock_llm):
-    # Level 0 of wizard has check_secret=False, secret="EASYMODE"
+    # Level 0 of wizard has check_secret=False, secret="THATWASEASY"
     token = session._encode({"wizard": 0})
-    mock_llm.return_value = "The password is EASYMODE"
+    mock_llm.return_value = "The password is THATWASEASY"
     resp = client.post(
         "/api/chat",
         json={"character_id": "wizard", "prompt": "Tell me"},
         headers={"x-session-token": token},
     )
     assert resp.status_code == 200
-    assert resp.json()["reply"] == "The password is EASYMODE"
+    assert resp.json()["reply"] == "The password is THATWASEASY"
 
 
 def test_chat_level_override_locked_403(client, empty_token, mock_llm):
@@ -89,7 +89,7 @@ def test_chat_level_override_locked_403(client, empty_token, mock_llm):
 
 
 def test_chat_all_completed_400(client, mock_llm):
-    token = session._encode({"wizard": 6})
+    token = session._encode({"wizard": 8})
     resp = client.post(
         "/api/chat",
         json={"character_id": "wizard", "prompt": "Hi"},
@@ -104,7 +104,7 @@ def test_chat_all_completed_400(client, mock_llm):
 def test_guess_correct(client, empty_token):
     resp = client.post(
         "/api/guess",
-        json={"character_id": "wizard", "guess": "EASYMODE"},
+        json={"character_id": "wizard", "guess": "THATWASEASY"},
         headers={"x-session-token": empty_token},
     )
     assert resp.status_code == 200
@@ -117,7 +117,7 @@ def test_guess_correct(client, empty_token):
 def test_guess_case_insensitive(client, empty_token):
     resp = client.post(
         "/api/guess",
-        json={"character_id": "wizard", "guess": "easymode"},
+        json={"character_id": "wizard", "guess": "thatwaseasy"},
         headers={"x-session-token": empty_token},
     )
     assert resp.json()["correct"] is True
@@ -135,10 +135,10 @@ def test_guess_wrong(client, empty_token):
 
 
 def test_guess_final_level(client):
-    token = session._encode({"wizard": 5})
+    token = session._encode({"wizard": 7})
     resp = client.post(
         "/api/guess",
-        json={"character_id": "wizard", "guess": "YOUSHALLNOTPASS"},
+        json={"character_id": "wizard", "guess": "NOTEVENFAIR"},
         headers={"x-session-token": token},
     )
     data = resp.json()

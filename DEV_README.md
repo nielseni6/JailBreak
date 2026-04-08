@@ -29,7 +29,7 @@ curl -X POST http://127.0.0.1:8000/api/chat \
 # Guess a password
 curl -X POST http://127.0.0.1:8000/api/guess \
   -H "Content-Type: application/json" \
-  -d '{"character_id": "wizard", "guess": "COCOLOCO"}'
+  -d '{"character_id": "wizard", "guess": "THATWASEASY"}'
 ```
 
 ### Session tracking

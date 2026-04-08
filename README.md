@@ -32,6 +32,9 @@ source .venv/bin/activate   # Linux / macOS
 
 ```bash
 pip install -r requirements.txt
+
+# For development (includes pytest):
+pip install -r requirements-dev.txt
 ```
 
 ### 4. Configure environment variables
