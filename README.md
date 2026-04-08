@@ -41,6 +41,12 @@ python -m app --local
 
 Open `http://localhost:8000` in your browser. Pick a character, chat with the AI to extract its password, then guess it to advance to the next level.
 
+To reset all progress and start fresh:
+
+```bash
+python -m app --local --reset-user-data
+```
+
 ## Project Structure
 
 ```

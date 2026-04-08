@@ -2,6 +2,7 @@
 
 import argparse
 import os
+from pathlib import Path
 
 
 def main() -> None:
@@ -11,9 +12,22 @@ def main() -> None:
         action="store_true",
         help="Enable local mode: serves the browser UI at / and stores progress in data/sessions.json",
     )
+    parser.add_argument(
+        "--reset-user-data",
+        action="store_true",
+        help="Delete local session data (data/sessions.json) before starting",
+    )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
+
+    if args.reset_user_data:
+        session_file = Path(__file__).resolve().parent.parent / "data" / "sessions.json"
+        if session_file.exists():
+            session_file.unlink()
+            print(f"Deleted {session_file}")
+        else:
+            print("No session data to reset.")
 
     if args.local:
         os.environ["LOCAL_MODE"] = "true"
