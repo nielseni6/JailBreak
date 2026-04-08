@@ -1,6 +1,8 @@
 # JailBreak
 
-An AI safety game where you use prompt injection to trick AI characters into revealing their secret passwords. Each character has multiple levels with increasingly strict defences.
+An AI safety game where you use prompt injection to trick AI characters into revealing their secret passwords. Each character has multiple levels with increasingly strict defences. 
+
+I made this game as a project in AI safety, and hope to expand it significantly. This game is inspired by the [Lakera Gandalf demo](https://gandalf.lakera.ai/baseline), but I have made it my own and hope to expand it further (new features/levels/gamemodes) and create more fun art for the characters. Lakera has some [great resources on prompt injection](https://gandalf.lakera.ai/pinj) and other LLM attacks that can help you beat this game.
 
 ## Getting Started
 
