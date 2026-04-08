@@ -1,10 +1,12 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
 # -- Requests --
 
 class ChatMessage(BaseModel):
-    role: str  # "user" or "assistant"
+    role: Literal["user", "assistant"]
     content: str
 
 
