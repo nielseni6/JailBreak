@@ -32,6 +32,9 @@ def main() -> None:
     if args.local:
         os.environ["LOCAL_MODE"] = "true"
 
+    os.environ["_JAILBREAK_HOST"] = args.host
+    os.environ["_JAILBREAK_PORT"] = str(args.port)
+
     import uvicorn
     uvicorn.run("app.main:app", host=args.host, port=args.port, reload=True)
 

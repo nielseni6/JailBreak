@@ -1,3 +1,5 @@
+import logging
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -10,6 +12,29 @@ from slowapi.util import get_remote_address
 
 from .config import settings
 from .routes import router
+
+
+# ---------------------------------------------------------------------------
+# When launched via `python -m app`, show the URL only after the server is
+# ready to accept connections (i.e. after "Application startup complete").
+# ---------------------------------------------------------------------------
+_jailbreak_host = os.environ.get("_JAILBREAK_HOST")
+_jailbreak_port = os.environ.get("_JAILBREAK_PORT")
+
+if _jailbreak_host and _jailbreak_port:
+    _url = f"http://{_jailbreak_host}:{_jailbreak_port}"
+
+    class _StartupLogFilter(logging.Filter):
+        def filter(self, record):
+            msg = record.getMessage()
+            if "Uvicorn running on" in msg:
+                return False
+            if "Application startup complete" in msg:
+                record.msg = f"Application startup complete. Open {_url}"
+                record.args = ()
+            return True
+
+    logging.getLogger("uvicorn.error").addFilter(_StartupLogFilter())
 
 _STATIC_DIR = Path(__file__).parent / "static"
 
