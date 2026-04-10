@@ -4,6 +4,8 @@ An AI safety game where you use prompt injection to trick AI characters into rev
 
 I made this game as a project in AI safety, and hope to expand it significantly. This game is inspired by the [Lakera Gandalf demo](https://gandalf.lakera.ai/baseline), but I have made it my own and hope to expand it further (new features/levels/gamemodes) and create more fun art for the characters. Lakera has some [great resources on prompt injection](https://gandalf.lakera.ai/pinj) and other LLM attacks that can help you beat this game.
 
+All art created for the local game is my own. Shoutout to [Chris McCormick]([url](https://mccormick.cx/)) for the [hand drawn HTML/CSS theme]([url](https://chr15m.github.io/DoodleCSS/)). I am working on improved/expanded sprites and animations for the security system character as well.
+
 ## Getting Started
 
 You need Python 3.13+ and a free Gemini API key.
