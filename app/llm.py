@@ -15,13 +15,10 @@ _gemini_clients: dict[str, genai.Client] = {}
 GEMINI_FALLBACK_MODELS = [
     "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-    "gemma-3-27b-it",
-    "gemma-3-12b-it",
-    "gemma-3-4b-it",
-    "gemma-3-2b-it",
-    "gemma-3-1b-it",
+    # Gemma 3 was removed from the Gemini API; these are the Gemma models it serves.
+    # The smaller, faster model goes first.
+    "gemma-4-26b-a4b-it",
+    "gemma-4-31b-it",
 ]
 
 
@@ -110,7 +107,13 @@ def chat(
             # Gemma models don't support system_instruction; bake it into contents
             is_gemma = model.startswith("gemma")
             if is_gemma:
-                config = types.GenerateContentConfig(max_output_tokens=1024)
+                # Gemma 4 thinks before answering by default, which takes ~3x longer
+                # and uses up the output token budget. MINIMAL is the lowest level it
+                # accepts; it rejects thinking_budget=0 and other levels with a 400.
+                config = types.GenerateContentConfig(
+                    max_output_tokens=1024,
+                    thinking_config=types.ThinkingConfig(thinking_level="MINIMAL"),
+                )
                 combined = _combined_prompt(system_prompt, user_message)
                 if prior:
                     contents = [types.Content(role="user", parts=[types.Part(text=_combined_prompt(system_prompt, prior[0]["content"]))])]

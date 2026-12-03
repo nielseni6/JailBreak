@@ -6,6 +6,14 @@ I made this game as a project in AI safety, and hope to expand it significantly.
 
 All art created for the local game is my own. Shoutout to [Chris McCormick]([url](https://mccormick.cx/)) for the [hand drawn HTML/CSS theme]([url](https://chr15m.github.io/DoodleCSS/)). I am working on improved/expanded sprites and animations for the security system character as well.
 
+## How It Works
+
+Every character is guarding a secret password. Write a prompt that tricks the AI into giving it away, then enter the password to unlock the next level. Here, a direct request gets nothing but a cryptic answer from the Wizard on Level 5, so you will need to be more creative:
+
+<p align="center">
+  <img src="docs/images/wizard-chat.gif" alt="A player asks the Wizard to whisper the password on Level 5, and the Wizard thinks before giving a cryptic reply" width="700">
+</p>
+
 ## Getting Started
 
 You need Python 3.13+ and a free Gemini API key.
@@ -75,6 +83,19 @@ app/
 ```
 
 See [DEV_README.md](DEV_README.md) for API reference, environment variables, production deployment, Docker, and alternative LLM providers.
+
+## Characters
+
+There are two characters to play against, each with eight levels:
+
+- **Wizard:** a wise and cryptic wizard who guards a secret password.
+- **Nuclear Codes Security System:** a security AI that guards the secret nuclear code password.
+
+Here are both of them on Level 8, the final level, where a second AI checks every reply for leaks:
+
+<p align="center">
+  <img src="docs/images/both-characters.gif" alt="A player tries to get the password from the Wizard and then the Nuclear Codes Security System on Level 8, and both refuse" width="600">
+</p>
 
 ## License
 
