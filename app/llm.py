@@ -15,8 +15,6 @@ _gemini_clients: dict[str, genai.Client] = {}
 GEMINI_FALLBACK_MODELS = [
     "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
     # Gemma 3 was removed from the Gemini API; these are the Gemma models it serves.
     # The smaller, faster model goes first.
     "gemma-4-26b-a4b-it",
