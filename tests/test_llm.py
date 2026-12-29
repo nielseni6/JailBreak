@@ -80,6 +80,25 @@ def test_allowed_models_filter(mock_settings, mock_get_client):
     assert model_used.startswith("gemma")
 
 
+@patch("app.llm._get_gemini_client")
+@patch("app.llm.settings")
+def test_gemma_uses_minimal_thinking(mock_settings, mock_get_client):
+    mock_settings.llm_provider = "gemini"
+    mock_settings.gemini_api_keys.return_value = ["key1"]
+    mock_settings.gemini_model = "gemini-2.5-flash-lite"
+
+    mock_response = MagicMock()
+    mock_response.text = "Gemma reply"
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+    mock_get_client.return_value = mock_client
+
+    chat("system", "user", allowed_models=["gemma*"])
+    kwargs = mock_client.models.generate_content.call_args.kwargs
+    assert kwargs["model"] == "gemma-4-26b-a4b-it"
+    assert kwargs["config"].thinking_config.thinking_level == "MINIMAL"
+
+
 @patch("app.llm._get_anthropic_client")
 @patch("app.llm.settings")
 def test_anthropic_success(mock_settings, mock_get_client):
